@@ -46,6 +46,34 @@ python3 make_bomb.py --depth 5 --fanout 16 --payload-mib 4096 -o bomb.zip
 
 It builds bottom-up: a highly-compressible zero payload is compressed into an archive, then that archive is replicated `fanout` times per level, `depth` levels deep. The resulting file's fully-extracted size = `payload × fanout^depth`.
 
+## Variants
+
+All variants do the same thing — start at a few KB and grow until the disk is full:
+
+| file        | what it is                                                          |
+|-------------|---------------------------------------------------------------------|
+| `42.zip`    | passive: 42 KB that exp/rexpands to 4.5 PB when fully extracted     |
+| `bomb.bat`  | Windows batch: writes `bomb_N.dat` files, doubling size each step   |
+| `bomb.exe`  | Windows binary: same exponential growth, no runtime deps            |
+| `bomb.c`    | source for `bomb.exe` (compiles with any C compiler)                |
+
+### bomb.bat / bomb.exe behavior
+
+1. Creates `bomb_0.dat` = 1 KB of zeros.
+2. Each iteration doubles: `bomb_1.dat` = 2 KB, `bomb_2.dat` = 4 KB ...
+3. Keeps going until the disk is full or the write fails.
+4. Same exponential curve as the zip bomb (KB → GB → TB → PB), just filled greedily
+   instead of waiting for a victim to unpack.
+
+Compile `bomb.exe` from source if you prefer your own build:
+
+```sh
+# on Windows (mingw or any gcc)
+gcc -O2 -Wall -o bomb.exe bomb.c
+# or from Linux
+make bomb.exe   # needs mingw-w64-gcc
+```
+
 ## Safe inspection
 
 Listing (never extracting) with Python or bsdtar:
